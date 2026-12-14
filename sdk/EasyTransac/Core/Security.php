@@ -95,8 +95,11 @@ class Security
     }
 
     /**
-     * Tells whether an array/object (or one of its nested arrays/objects)
-     * holds two keys that only differ by case, e.g. "Status" and "status".
+     * Tells whether the top-level keys of an array/object contain two keys
+     * that only differ by case, e.g. "Status" and "status".
+     *
+     * Nested values are not checked: they carry free-form merchant data
+     * (OptionalData) sent back as is by the API.
      *
      * @param mixed $params
      * @return bool
@@ -112,16 +115,12 @@ class Security
         }
 
         $seen = [];
-        foreach ($params as $key => $value) {
+        foreach (array_keys($params) as $key) {
             $lower = strtolower((string) $key);
             if (isset($seen[$lower])) {
                 return true;
             }
             $seen[$lower] = true;
-
-            if ((is_array($value) || is_object($value)) && self::hasCaseInsensitiveKeyCollision($value)) {
-                return true;
-            }
         }
 
         return false;

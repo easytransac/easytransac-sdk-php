@@ -19,6 +19,7 @@ Upgrade recommended. See [CHANGELOG.md](CHANGELOG.md) for details.
 - Debug log: card number, CVV, IBAN, tokens and secrets are now masked, the API key is never written
 - Debug log: written to the system temp directory by default (no longer the current working directory), file mode `0600`
 - Stricter validation of response and notification signatures
+- PHP 8.5 support (PHP `7.4` to `8.5`)
 
 ## Previous release (v2.2.x)
 

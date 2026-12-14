@@ -246,13 +246,18 @@ class SecurityHardeningTest extends TestCase
         PaymentNotification::getContent($data, self::API_KEY);
     }
 
-    public function testNotificationWithCaseCollidingNestedKeysIsRejected()
+    public function testNotificationWithFreeFormNestedDataIsAccepted()
     {
-        $data = ['Tid' => 'T1', 'Status' => 'captured', 'Client' => ['Email' => 'a@b.c', 'email' => 'x@y.z']];
+        // OptionalData is merchant-supplied and returned as is by the API.
+        $data = [
+            'Tid' => 'T1',
+            'Status' => 'captured',
+            'OptionalData' => ['ref' => 'a', 'Ref' => 'b'],
+        ];
         $data['Signature'] = Security::getSignature($data, self::API_KEY);
 
-        $this->assertTrue(Security::hasCaseInsensitiveKeyCollision($data));
-        $this->assertFalse(Security::verifySignature($data, self::API_KEY, $data['Signature']));
+        $this->assertFalse(Security::hasCaseInsensitiveKeyCollision($data));
+        $this->assertSame('captured', PaymentNotification::getContent($data, self::API_KEY)->getStatus());
     }
 
     public function testResponseWithCaseCollidingKeysIsRejected()

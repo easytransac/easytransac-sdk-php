@@ -33,6 +33,7 @@ Security hardening release. Upgrade recommended for every integration, including
 
 - `Logger::getFilePath()` returns the system temporary directory when no path was configured.
 - `CurlCaller` no longer calls `curl_close()` on PHP >= 8.0 (no-op since 8.0, deprecated in 8.5).
+- PHP 8.5 added to the CI matrix (tests and build); PHPUnit configuration migrated to the 9.x schema.
 - Network tests (real TLS handshakes) are in the `network` PHPUnit group, excluded by default:
   `vendor/bin/phpunit --group network`.
 
@@ -40,8 +41,8 @@ Security hardening release. Upgrade recommended for every integration, including
 
 - Hosts with a broken CA store will now get a TLS error instead of silently connecting: fix the
   host configuration or call `setCaBundle()`.
-- Notifications or responses whose fields differ only by case (e.g. `Status` and `status`) are now
-  rejected with a signature error.
+- Notifications or responses whose top-level fields differ only by case (e.g. `Status` and `status`)
+  are now rejected with a signature error. Nested data such as `OptionalData` is not affected.
 - If the debug mode was enabled with a previous version, delete any `easytransac-sdk.txt` file left
   in web directories, and rotate the API key as a precaution.
 - `Services::setCaBundle()` is only applied to callers exposing a `setCaBundle()` method (`CurlCaller`,
