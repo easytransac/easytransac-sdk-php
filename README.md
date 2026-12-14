@@ -10,7 +10,17 @@ Make your EasyTransac API implementation easier with our SDK.
 
 The EasyTransac SDK is a tool to process payments with the [EasyTransac API](https://www.easytransac.com/).
 
-## What's New (v2.2.2)
+## What's New (v2.3.0) — security hardening
+
+Upgrade recommended. See [CHANGELOG.md](CHANGELOG.md) for details.
+
+- TLS certificate verification is now always enforced, TLS >= 1.2 required
+- New `Services::setCaBundle($path)` for hosts with a missing or outdated CA store
+- Debug log: card number, CVV, IBAN, tokens and secrets are now masked, the API key is never written
+- Debug log: written to the system temp directory by default (no longer the current working directory), file mode `0600`
+- Stricter validation of response and notification signatures
+
+## Previous release (v2.2.x)
 
 - Added `setEnvironment('sandbox')` for clean sandbox/production separation
 - Full PHP `7.4` to `8.4` compatibility
@@ -70,6 +80,40 @@ Use the new method to enable sandbox mode:
 
 No need to override API URLs manually.
 
+## Security
+
+### TLS
+
+All calls to the EasyTransac API verify the server certificate and require TLS 1.2 or higher.
+This cannot be disabled. If your host has no (or an outdated) CA store, calls fail with a
+message mentioning `setCaBundle`: either fix `curl.cainfo` / `openssl.cafile` in `php.ini`,
+or point the SDK to a PEM bundle (for example the [Mozilla CA bundle](https://curl.se/docs/caextract.html)):
+
+```php
+\EasyTransac\Core\Services::getInstance()->setCaBundle('/path/to/cacert.pem');
+```
+
+### Debug log
+
+`setDebug(true)` writes requests and responses to `easytransac-sdk.txt`. Card numbers
+(last 4 digits kept), CVV, IBAN and secrets are masked and the API key is never written,
+but the log still contains customer personal data: enable it only to troubleshoot,
+and store it **outside the web root**.
+
+By default the file goes to the system temporary directory. To choose the directory:
+
+```php
+\EasyTransac\Core\Logger::getInstance()->setFilePath('/var/log/myshop/');
+```
+
+If you used the debug mode with a version prior to v2.3.0, look for `easytransac-sdk.txt`
+files in your web directories, delete them and rotate your API key as a precaution.
+
+### Notifications
+
+Always validate push notifications with `PaymentNotification::getContent($_POST, $apiKey)`:
+it throws a `RuntimeException` (code `12`) when the signature does not match.
+
 ## Samples
 
 ### Set up the configuration
@@ -79,7 +123,7 @@ require_once(__DIR__ . '/vendor/easytransac/easytransac-sdk-php/sdk/EasyTransac/
 
 \EasyTransac\Core\Services::getInstance()->provideAPIKey('YOUR_API_KEY_HERE');
 \EasyTransac\Core\Services::getInstance()->setEnvironment('sandbox');
-\EasyTransac\Core\Services::getInstance()->setDebug(true);
+\EasyTransac\Core\Services::getInstance()->setDebug(true); // troubleshooting only, see "Security"
 \EasyTransac\Core\Services::getInstance()->setRequestTimeout(30);
 ```
 

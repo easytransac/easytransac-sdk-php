@@ -51,6 +51,16 @@ class Services
      */
     private $timeout = 10;
 /**
+     * Optional CA bundle (PEM) used by the caller to verify the API certificate.
+     * @var string|null
+     */
+    private $caBundle = null;
+/**
+     * Whether setCaBundle() was called (so that null is propagated too).
+     * @var bool
+     */
+    private $caBundleConfigured = false;
+/**
      * Sets the environment.
      *
      * @param string $env self::ENV_SANDBOX | self::ENV_PRODUCTION
@@ -166,6 +176,37 @@ class Services
     }
 
     /**
+     * Sets a CA bundle (PEM file) used to verify the EasyTransac API TLS certificate.
+     *
+     * Only needed on hosts whose system CA store is missing or outdated.
+     * TLS verification cannot be disabled.
+     *
+     * @param string|null $path Absolute path to a readable PEM file, or null to use the system store.
+     * @return self
+     * @throws \InvalidArgumentException If the file is not readable.
+     */
+    public function setCaBundle($path)
+    {
+        if ($path !== null && !is_readable($path)) {
+            throw new \InvalidArgumentException(sprintf('CA bundle not readable: %s', $path));
+        }
+
+        $this->caBundle = $path;
+        $this->caBundleConfigured = true;
+        return $this;
+    }
+
+    /**
+     * Returns the configured CA bundle path, if any.
+     *
+     * @return string|null
+     */
+    public function getCaBundle()
+    {
+        return $this->caBundle;
+    }
+
+    /**
      * Provides the API key to use for calls.
      *
      * @param string $key EasyTransac API key.
@@ -233,6 +274,9 @@ class Services
 
         // Configure timeout and headers on the caller
         $this->caller->setTimeout($this->timeout);
+        if ($this->caBundleConfigured && method_exists($this->caller, 'setCaBundle')) {
+            $this->caller->setCaBundle($this->caBundle);
+        }
         $this->caller->setHeaders(['EASYTRANSAC-API-KEY:' . $this->key]);
 // If a modifier is set, let it adjust the target and parameters
         if (!empty($this->modifier)) {

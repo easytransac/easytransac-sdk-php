@@ -38,11 +38,11 @@ class PaymentNotification
         $notif = new Notification();
         $notif->hydrate(json_decode(json_encode($data)));
 
-        if ($notif->getSignature() !== Security::getSignature($data, $apiKey)) {
+        if (!Security::verifySignature($data, (string) $apiKey, $notif->getSignature())) {
             Logger::getInstance()->write('Signature diff failed');
             Logger::getInstance()->write('Notification: ');
             Logger::getInstance()->write($data);
-            Logger::getInstance()->write('Used api key: ' . $apiKey);
+            Logger::getInstance()->write('Used API key fingerprint: ' . Security::keyFingerprint((string) $apiKey));
             throw new RuntimeException('The signature is incorrect', 12);
         }
 

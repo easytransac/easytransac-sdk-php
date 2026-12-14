@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [2.3.0] - 2026-12-14
+
+Security hardening release. Upgrade recommended for every integration, including CMS modules
+(WordPress / WooCommerce, PrestaShop, ...) that bundle the SDK.
+
+### Security
+
+- TLS certificate verification is now enforced for every API call, with TLS 1.2 or higher,
+  for both `CurlCaller` and `FgcCaller`. `FgcCaller` no longer follows HTTP redirects.
+- Stricter validation of API response and push notification signatures
+  (`Security::verifySignature()`).
+- Sensitive data (card number, CVV, IBAN, tokens, secrets) is masked in the debug log by the new
+  `LogSanitizer`. The API key is never written: an 8-character fingerprint is logged instead.
+- The debug log is stored in the system temporary directory by default (no longer the current
+  working directory) and created with restrictive permissions (`0600`).
+
+### Added
+
+- `Services::setCaBundle($path)` / `getCaBundle()`, also available on `CurlCaller` and `FgcCaller`,
+  to provide a PEM CA bundle on hosts with a missing or outdated CA store.
+- `Security::verifySignature($params, $apiKey, $signature)`, `Security::keyFingerprint($apiKey)` and
+  `Security::hasCaseInsensitiveKeyCollision($params)`.
+- Explicit error message on TLS failures (cURL errors 35, 51, 58, 60, 77, 83, 90) pointing to
+  `setCaBundle()`.
+- `StandardResponse::isSameSignature()` now returns `true` on verified responses.
+
+### Changed
+
+- `Logger::getFilePath()` returns the system temporary directory when no path was configured.
+- `CurlCaller` no longer calls `curl_close()` on PHP >= 8.0 (no-op since 8.0, deprecated in 8.5).
+- Network tests (real TLS handshakes) are in the `network` PHPUnit group, excluded by default:
+  `vendor/bin/phpunit --group network`.
+
+### Upgrade notes
+
+- Hosts with a broken CA store will now get a TLS error instead of silently connecting: fix the
+  host configuration or call `setCaBundle()`.
+- Notifications or responses whose fields differ only by case (e.g. `Status` and `status`) are now
+  rejected with a signature error.
+- If the debug mode was enabled with a previous version, delete any `easytransac-sdk.txt` file left
+  in web directories, and rotate the API key as a precaution.
+- `Services::setCaBundle()` is only applied to callers exposing a `setCaBundle()` method (`CurlCaller`,
+  `FgcCaller`): a custom `ICaller` implementation must handle TLS settings itself.
+- `CurlCaller` and `FgcCaller` gained protected members (`$caBundle`, `getDefaultOptions()`,
+  `releaseCurl()`, `getSslOptions()`): check for name clashes if you extend these classes.
+- Debug log format: JSON payloads are re-encoded compactly after masking, and objects other than
+  SDK entities and `stdClass` are written as `[object ClassName]`.
+- If you relied on the log being written to the current directory, call
+  `Logger::getInstance()->setFilePath()` explicitly.
+
+### Fixed (since v2.2.1)
+
+- Explicit nullable type in `StandardResponse` constructor (PHP 8.4 deprecation).

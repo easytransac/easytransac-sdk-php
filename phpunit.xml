@@ -5,6 +5,11 @@
             <directory>./tests</directory>
         </testsuite>
     </testsuites>
+    <groups>
+        <exclude>
+            <group>network</group>
+        </exclude>
+    </groups>
     <filter>
         <whitelist processUncoveredFilesFromWhitelist="true">
             <directory suffix=".php">./sdk</directory>
