@@ -54,7 +54,7 @@ final class LogSanitizer
      * Sensitive "key=value" / "key: value" pairs in free text (query strings, messages).
      */
     private const TEXT_PAIR_PATTERN = '/\\b(card_?number|pan|iban|card_?cvv|card_?cvc|cvv|cvc|cryptogram|password|'
-        . 'api_?key|easytransac-api-key|session_?token|token|alias)(\\s*[=:]\\s*)([^&\\s"\',;]+)/i';
+        . 'api_?key|easytransac-api-key|session_?token|token|alias)("?\\s*[=:]\\s*"?)([^&\\s"\',;]+)/i';
 
     /** Maximum nesting depth walked before giving up on a value. */
     private const MAX_DEPTH = 32;

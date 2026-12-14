@@ -99,7 +99,14 @@ class FgcCaller implements ICaller
         $response = @file_get_contents($url, false, stream_context_create($opts));
 
         if ($response === false) {
-            throw new \RuntimeException('The request has failed');
+            $message = 'The request has failed';
+            $error = error_get_last();
+            if ($error !== null && preg_match('/SSL|certificate|crypto/i', $error['message'])) {
+                $message .= ': the TLS certificate of the EasyTransac API could not be verified.'
+                    . ' Make sure the server has an up-to-date CA bundle (openssl.cafile in php.ini)'
+                    . ' or provide one with Services::getInstance()->setCaBundle($path).';
+            }
+            throw new \RuntimeException($message);
         }
 
         return $response;

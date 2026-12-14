@@ -111,6 +111,13 @@ class LogSanitizerTest extends TestCase
         );
     }
 
+    public function testMasksQuotedKeysInUndecodableJson()
+    {
+        // Invalid UTF-8: json_decode() fails, the text fallback must still mask quoted keys.
+        $out = LogSanitizer::sanitize("{\"CardCVV\":\"777\",\"Name\":\"\xC3\x28\"}");
+        $this->assertStringNotContainsString('777', $out);
+    }
+
     public function testMasksTokensAndCardAlias()
     {
         $out = LogSanitizer::sanitize([

@@ -112,8 +112,13 @@ files in your web directories, delete them and rotate your API key as a precauti
 
 ### Notifications
 
-Always validate push notifications with `PaymentNotification::getContent($_POST, $apiKey)`:
+Always validate push notifications with `PaymentNotification::getContent($data, $apiKey)`:
 it throws a `RuntimeException` (code `12`) when the signature does not match.
+
+- form-encoded notifications (default): `$data = $_POST;`
+- JSON notifications: `$data = json_decode(file_get_contents('php://input'), true);`
+
+Notifications of API version 2 (signature in the `X-Signature` header) are not supported by this SDK yet.
 
 ## Samples
 

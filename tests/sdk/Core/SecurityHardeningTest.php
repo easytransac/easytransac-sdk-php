@@ -84,6 +84,7 @@ class SecurityHardeningTest extends TestCase
         $this->assertNotSame('', $log, 'debug log should have been written');
         $this->assertStringNotContainsString(self::PAN, $log);
         $this->assertStringNotContainsString('[CardCVV] => 123', $log);
+        $this->assertStringNotContainsString('"CardCVV":"123"', $log);
         $this->assertStringNotContainsString(self::API_KEY, $log);
         $this->assertStringContainsString('************1959', $log);
         $this->assertStringContainsString('fingerprint: ' . Security::keyFingerprint(self::API_KEY), $log);
@@ -182,9 +183,15 @@ class SecurityHardeningTest extends TestCase
      */
     public function testResponseWithZeroSignatureIsRejected()
     {
+        // The expected signature for this key starts with a letter: on PHP 7.4, 0 == "df7b..." is true.
+        Services::getInstance()->provideAPIKey('a');
+        $this->assertSame('d', Security::getSignature(json_decode('{"Tid":"x"}'), 'a')[0]);
         $this->mockCallerReturning(json_encode(['Code' => 0, 'Result' => ['Tid' => 'x'], 'Signature' => 0]));
 
-        $this->assertFalse((new DirectPayment())->execute($this->directTransaction())->isSuccess());
+        $response = (new DirectPayment())->execute($this->directTransaction());
+
+        $this->assertFalse($response->isSuccess());
+        $this->assertSame('The signature is incorrect', $response->getErrorMessage());
     }
 
     public function testResponseWithValidSignatureIsAccepted()

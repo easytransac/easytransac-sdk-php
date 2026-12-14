@@ -51,9 +51,7 @@ Security hardening release. Upgrade recommended for every integration, including
   `releaseCurl()`, `getSslOptions()`): check for name clashes if you extend these classes.
 - Debug log format: JSON payloads are re-encoded compactly after masking, and objects other than
   SDK entities and `stdClass` are written as `[object ClassName]`.
+- The debug log is not written when the file belongs to another system user (e.g. a CLI cron and
+  the web server sharing one path): give each its own directory with `setFilePath()`.
 - If you relied on the log being written to the current directory, call
   `Logger::getInstance()->setFilePath()` explicitly.
-
-### Fixed (since v2.2.1)
-
-- Explicit nullable type in `StandardResponse` constructor (PHP 8.4 deprecation).
