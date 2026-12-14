@@ -15,6 +15,10 @@ class Security
     /**
      * Generates a SHA1 signature based on the request parameters and the API key.
      *
+     * Mirrors the API algorithm: keys lowercased and sorted at every level,
+     * signature field ignored at the top level, nested arrays/objects
+     * flattened recursively, values joined with "$", API key appended.
+     *
      * @param mixed  $params Data to sign (associative array, object, or raw string).
      * @param string $apiKey Private API key provided by EasyTransac.
      * @return string The computed SHA1 signature.
@@ -25,37 +29,41 @@ class Security
             $params = (array) $params;
         }
 
-        $signature = '';
-
         if (is_array($params)) {
-            $params = array_change_key_case($params, CASE_LOWER);
-            ksort($params);
-
-            foreach ($params as $name => $value) {
-                if (strcasecmp($name, 'signature') !== 0) {
-                    if (is_object($value)) {
-                        $value = (array) $value;
-                    }
-
-                    if (is_array($value)) {
-                        $value = array_change_key_case($value, CASE_LOWER);
-                        ksort($value);
-
-                        foreach ($value as $v) {
-                            $signature .= $v . '$';
-                        }
-                    } else {
-                        $signature .= $value . '$';
-                    }
+            foreach (array_keys($params) as $name) {
+                if (strcasecmp((string) $name, 'signature') === 0) {
+                    unset($params[$name]);
                 }
             }
+            $chain = implode('$', self::flatten($params));
         } else {
-            $signature = (string) $params . '$';
+            $chain = (string) $params;
         }
 
-        $signature .= $apiKey;
+        return sha1($chain . '$' . $apiKey);
+    }
 
-        return sha1($signature);
+    /**
+     * Lowercases and sorts keys, then turns every value into a string,
+     * nested arrays/objects being joined with "$" recursively.
+     *
+     * @param array $params
+     * @return string[]
+     */
+    private static function flatten(array $params): array
+    {
+        $params = array_change_key_case($params, CASE_LOWER);
+        ksort($params);
+
+        $out = [];
+        foreach ($params as $value) {
+            if (is_object($value)) {
+                $value = (array) $value;
+            }
+            $out[] = is_array($value) ? implode('$', self::flatten($value)) : (string) $value;
+        }
+
+        return $out;
     }
 
     /**

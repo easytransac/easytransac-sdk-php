@@ -298,8 +298,10 @@ class Services
             $params['Version'] = 'easytransac-sdk-php';
         }
 
-        // Generate and add the security signature
-        $params['Signature'] = Security::getSignature($params, $this->key);
+        // Sign what the API receives: the form encoding drops null values and
+        // empty arrays, and turns every value into a string.
+        parse_str(http_build_query($params), $sent);
+        $params['Signature'] = Security::getSignature($sent, $this->key);
 // Log the called URL and parameters
         Logger::getInstance()->write('Called url: ' . $target);
         Logger::getInstance()->write($params);
