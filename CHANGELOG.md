@@ -3,6 +3,42 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.4.0] - 2026-12-14
+
+### Added
+
+- API functions: `AlternativePayment` (/payment/alternative), `CardPayoutPayment` (/payout/card),
+  `BankPayoutPayment` (/payout/bank), `RebillUpdatePayment` (/payment/rebill/update), `SddList`
+  (/payment/sdd/list), `AddIndividualUser` (/user/add/individual), `UserPayout` (/user/payout),
+  `DeleteUser` (/user/delete), `UpdateUserLogo` (/user/logo, with `UserLogo::fromFile()`),
+  `GetUserActivities` / `UpdateUserActivities` (/user/activity/get, /user/activity/update),
+  `OnboardingInit` (/onboarding/init), with their entities and samples.
+- `getItems()` on list responses: `PaymentHistoryResponse`, `PaymentRequestsHistoryResponse`,
+  `PayoutsListResponse`, `Document` (kyc/find), new `Operation` (/user/operations), `BankAccount`.
+- Every response field is kept: fields not described by an entity are readable with `getXxx()`
+  (case-insensitive) and included in `toArray()`. Mapped fields are readable even without a getter.
+- `PaymentNotification::getContentV2()` for version 2 notifications (HMAC-SHA256 in `X-Signature`)
+  and `PaymentNotification::getContentFromGlobals()` detecting form, JSON and version 2 notifications.
+- `Cancellation::setTid()` / `getTid()`.
+
+### Fixed
+
+- List responses returned an empty entity.
+- `PaymentRefund` response mapped to `Refund` (was `PaymentPageInfos`, all refund fields lost).
+- `OperationsList` response mapped to `Operation` (was `PaymentPageInfos`).
+- `Capture` response: `PaymentCapture` now extends `DoneTransaction`, the whole transaction is mapped.
+- `PaymentHistoryResponse`: `ClientIP` / `ClientIPCountry` were never filled.
+
+### Changed
+
+- `DebitPayment` calls `/payment/sdd/init`, the documented path (same API function as the deprecated
+  `/payment/debit`).
+
+### Upgrade notes
+
+- `PaymentRefund` and `OperationsList` responses are no longer `PaymentPageInfos` instances.
+- `toArray()` on response entities now also contains the fields not described by the entity.
+
 ## [2.3.1] - 2026-12-14
 
 ### Fixed

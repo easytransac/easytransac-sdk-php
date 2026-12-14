@@ -10,7 +10,18 @@ Make your EasyTransac API implementation easier with our SDK.
 
 The EasyTransac SDK is a tool to process payments with the [EasyTransac API](https://www.easytransac.com/).
 
-## What's New (v2.3.0) — security hardening
+## What's New (v2.4.0)
+
+- 12 API functions added: alternative payment methods, card and bank payouts, rebill update, SDD accounts list,
+  individual user creation, user payout, user deletion, user logo, user activities, onboarding
+- List responses (payment history, payment requests, operations, payouts, documents) expose their items with `getItems()`
+- Every field returned by the API is readable with `getXxx()`, even when the entity does not describe it
+- Version 2 and JSON push notifications, automatic detection with `PaymentNotification::getContentFromGlobals()`
+- Refund, capture and operations responses mapped to the right entities
+
+See [CHANGELOG.md](CHANGELOG.md) for details.
+
+## v2.3.x — security hardening
 
 Upgrade recommended. See [CHANGELOG.md](CHANGELOG.md) for details.
 
@@ -118,7 +129,10 @@ it throws a `RuntimeException` (code `12`) when the signature does not match.
 - form-encoded notifications (default): `$data = $_POST;`
 - JSON notifications: `$data = json_decode(file_get_contents('php://input'), true);`
 
-Notifications of API version 2 (signature in the `X-Signature` header) are not supported by this SDK yet.
+- version 2 notifications (signature in the `X-Signature` header):
+  `PaymentNotification::getContentV2(file_get_contents('php://input'), $_SERVER['HTTP_X_SIGNATURE'], $apiKey)`
+
+`PaymentNotification::getContentFromGlobals($apiKey)` detects the format by itself.
 
 ## Samples
 
@@ -174,12 +188,57 @@ if ($response->isSuccess()) {
 ### Push payment notification
 
 ```php
-$response = \EasyTransac\Core\PaymentNotification::getContent($_POST, $myApiKey);
+try {
+    // Form, JSON and version 2 (X-Signature header) notifications are detected automatically.
+    $notification = \EasyTransac\Core\PaymentNotification::getContentFromGlobals($myApiKey);
+} catch (\RuntimeException $e) {
+    http_response_code(400); // incorrect signature or empty notification
+    exit;
+}
 
-var_dump($response->toArray());
-var_dump($response->getStatus());
-var_dump($_POST);
+var_dump($notification->getNotificationType()); // transaction, page or refund
+var_dump($notification->getStatus());
 ```
+
+### Read list responses
+
+```php
+$response = (new EasyTransac\Requests\PaymentHistory())->execute(new EasyTransac\Entities\PaymentHistoryRequest());
+
+foreach ($response->getContent()->getItems() as $transaction) {
+    var_dump($transaction->getTid(), $transaction->getStatus());
+}
+```
+
+### Read any response field
+
+Every field returned by the API is available with a getter named after it, even when the entity has no
+dedicated method (field names are case-insensitive). Nested blocks are returned as arrays:
+
+```php
+$transaction = $response->getContent();
+
+var_dump($transaction->getErrorCode());
+var_dump($transaction->getProcessing()['AuthCode'] ?? null);
+var_dump($transaction->getProducts());
+```
+
+### Other API functions
+
+| API function | Request | Entity sent | Sample |
+|---|---|---|---|
+| `/payment/alternative` | `AlternativePayment` | `AlternativeTransaction` | `samples/alternative-payment.php` |
+| `/payout/card` | `CardPayoutPayment` | `CardPayout` | `samples/card-payout.php` |
+| `/payout/bank` | `BankPayoutPayment` | `BankPayout` | `samples/bank-payout.php` |
+| `/payment/rebill/update` | `RebillUpdatePayment` | `RebillUpdate` | `samples/rebill-update.php` |
+| `/payment/sdd/list` | `SddList` | `Customer` (ClientId) | `samples/sdd-list.php` |
+| `/user/add/individual` | `AddIndividualUser` | `User` | |
+| `/user/payout` | `UserPayout` | `UserPayoutRequest` | `samples/user-payout.php` |
+| `/user/delete` | `DeleteUser` | `UserDeletion` | |
+| `/user/logo` | `UpdateUserLogo` | `UserLogo::fromFile($path)` | |
+| `/user/activity/get` | `GetUserActivities` | `UserReference` | |
+| `/user/activity/update` | `UpdateUserActivities` | `ActivitiesUpdate` | |
+| `/onboarding/init` | `OnboardingInit` | `OnboardingRequest` | `samples/onboarding-init.php` |
 
 ### Get base API response in JSON and Array
 
