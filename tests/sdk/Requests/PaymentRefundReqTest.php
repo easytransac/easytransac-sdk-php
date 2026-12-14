@@ -26,7 +26,7 @@ class PaymentRefundReqTest extends TestCase
 
         $this->assertTrue($response instanceof StandardResponse);
         $this->assertTrue($response->isSuccess());
-        $this->assertTrue($response->getContent() instanceof PaymentPageInfos);
+        $this->assertTrue($response->getContent() instanceof \EasyTransac\Entities\Refund);
         $this->assertTrue(count($response->getContent()->toArray()) > 0);
     }
 

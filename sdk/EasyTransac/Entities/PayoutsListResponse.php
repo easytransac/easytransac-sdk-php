@@ -170,4 +170,22 @@ class PayoutsListResponse extends Entity
     {
         return $this->reason;
     }
+
+    /**
+     * Items of a list response.
+     *
+     * @var PayoutsListResponse[]|null
+     * @array:PayoutsListResponse
+     */
+    protected $items = null;
+
+    /**
+     * Items of a list response (empty for a single item response).
+     *
+     * @return PayoutsListResponse[]
+     */
+    public function getItems()
+    {
+        return $this->items ?? [];
+    }
 }

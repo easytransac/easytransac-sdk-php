@@ -111,7 +111,7 @@ class PaymentHistoryResponse extends Entity
      * Client IP address.
      *
      * @var string|null
-     * @map:ClientIp
+     * @map:ClientIP
      */
     protected $clientIp = null;
 
@@ -119,7 +119,7 @@ class PaymentHistoryResponse extends Entity
      * Country associated with the client IP.
      *
      * @var string|null
-     * @map:ClientIpCountry
+     * @map:ClientIPCountry
      */
     protected $clientIpCountry = null;
 
@@ -497,5 +497,23 @@ class PaymentHistoryResponse extends Entity
     public function isPending()
     {
         return $this->status === 'pending';
+    }
+
+    /**
+     * Items of a list response.
+     *
+     * @var PaymentHistoryResponse[]|null
+     * @array:PaymentHistoryResponse
+     */
+    protected $items = null;
+
+    /**
+     * Items of a list response (empty for a single item response).
+     *
+     * @return PaymentHistoryResponse[]
+     */
+    public function getItems()
+    {
+        return $this->items ?? [];
     }
 }

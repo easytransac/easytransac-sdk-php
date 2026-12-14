@@ -316,4 +316,22 @@ class PaymentRequestsHistoryResponse extends Entity
     {
         return $this->status === 'done';
     }
+
+    /**
+     * Items of a list response.
+     *
+     * @var PaymentRequestsHistoryResponse[]|null
+     * @array:PaymentRequestsHistoryResponse
+     */
+    protected $items = null;
+
+    /**
+     * Items of a list response (empty for a single item response).
+     *
+     * @return PaymentRequestsHistoryResponse[]
+     */
+    public function getItems()
+    {
+        return $this->items ?? [];
+    }
 }
