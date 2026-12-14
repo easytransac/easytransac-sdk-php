@@ -11,7 +11,7 @@ use EasyTransac\Entities\Entity;
  */
 class OperationsList extends Request
 {
-    /** @object:Operation **/
+    /** @object:OperationsListResponse **/
     protected $response;
 
     /**

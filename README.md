@@ -17,7 +17,7 @@ The EasyTransac SDK is a tool to process payments with the [EasyTransac API](htt
 - List responses (payment history, payment requests, operations, payouts, documents) expose their items with `getItems()`
 - Every field returned by the API is readable with `getXxx()`, even when the entity does not describe it
 - Version 2 and JSON push notifications, automatic detection with `PaymentNotification::getContentFromGlobals()`
-- Refund, capture and operations responses mapped to the right entities
+- Refund, capture and operations responses keep all their fields
 
 See [CHANGELOG.md](CHANGELOG.md) for details.
 
@@ -213,7 +213,8 @@ foreach ($response->getContent()->getItems() as $transaction) {
 ### Read any response field
 
 Every field returned by the API is available with a getter named after it, even when the entity has no
-dedicated method (field names are case-insensitive). Nested blocks are returned as arrays:
+dedicated method (field names are case-insensitive), and with `getResponseFields()`. Nested blocks are
+returned as arrays. These fields are never sent back if the entity is reused in a request:
 
 ```php
 $transaction = $response->getContent();

@@ -6,7 +6,7 @@ namespace EasyTransac\Entities;
  * Represents the arguments for the "Capture" request
  * (capturing a pre-authorized payment).
  */
-class PaymentCapture extends DoneTransaction
+class PaymentCapture extends Entity
 {
     /**
      * Unique identifier of the transaction to capture.

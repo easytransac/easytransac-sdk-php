@@ -91,6 +91,22 @@ class PaymentNotificationFormatsTest extends TestCase
         }
     }
 
+    public function testEmptyApiKeyIsRefused()
+    {
+        $body = $this->v2Body();
+        foreach (['', '  ', null] as $key) {
+            try {
+                PaymentNotification::getContentV2($body, hash_hmac('sha256', $body, ''), $key);
+                $this->fail('Empty API key should be refused');
+            } catch (RuntimeException $e) {
+                $this->assertSame('API key not supplied', $e->getMessage());
+            }
+        }
+
+        $this->expectException(RuntimeException::class);
+        PaymentNotification::getContent(['Tid' => 'a', 'Status' => 'b', 'Signature' => sha1('a$b$')], '');
+    }
+
     public function testGlobalsDetectV2()
     {
         FakeInputNotification::$body = $this->v2Body();

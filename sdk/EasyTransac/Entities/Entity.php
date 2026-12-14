@@ -16,6 +16,14 @@ abstract class Entity
 {
     protected $mapping = [];
     protected $additionalFields = [];
+
+    /**
+     * Response fields not described by the entity: readable with getXxx(),
+     * never sent back in a request nor included in toArray().
+     *
+     * @var array
+     */
+    protected $responseFields = [];
     protected $converters = [];
 
     public function __construct()
@@ -62,21 +70,25 @@ abstract class Entity
     public function __call($name, $arguments)
     {
         if (preg_match('#^get(.*)$#', $name, $matches)) {
+            $field = $matches[1];
+
+            if (array_key_exists($field, $this->additionalFields)) {
+                return $this->additionalFields[$field];
+            }
+
             // Mapped field without an explicit getter (e.g. request entities used as responses).
-            foreach ($this->mapping as $property => $field) {
-                if ($field['type'] === 'map' && strcasecmp($field['name'], $matches[1]) === 0) {
+            foreach ($this->mapping as $property => $mapping) {
+                if ($mapping['type'] === 'map' && strcasecmp($mapping['name'], $field) === 0) {
                     return $this->{$property};
                 }
             }
 
-            if (array_key_exists($matches[1], $this->additionalFields)) {
-                return $this->additionalFields[$matches[1]];
-            }
-
             // API field names are case-insensitive (e.g. getClientIp() for "ClientIP").
-            foreach ($this->additionalFields as $key => $value) {
-                if (strcasecmp((string) $key, $matches[1]) === 0) {
-                    return $value;
+            foreach ([$this->additionalFields, $this->responseFields] as $fields) {
+                foreach ($fields as $key => $value) {
+                    if (strcasecmp((string) $key, $field) === 0) {
+                        return $value;
+                    }
                 }
             }
 
@@ -192,10 +204,9 @@ abstract class Entity
             $mapped[$value['name']] = true;
         }
 
-        // Fields not described by the entity are kept, readable with getXxx().
         foreach (get_object_vars($fields) as $name => $field) {
             if (!isset($mapped[$name])) {
-                $this->additionalFields[$name] = self::toPlainValue($field);
+                $this->responseFields[$name] = self::toPlainValue($field);
             }
         }
 
@@ -212,8 +223,16 @@ abstract class Entity
     }
 
     /**
-     * Make the mapping between class attributes and API fields
+     * Response fields not described by the entity, as returned by the API
+     * (nested blocks as arrays).
+     *
+     * @return array
      */
+    public function getResponseFields(): array
+    {
+        return $this->responseFields;
+    }
+
     /**
      * Converts decoded JSON objects into associative arrays, recursively.
      *
@@ -235,6 +254,9 @@ abstract class Entity
         return $value;
     }
 
+    /**
+     * Make the mapping between class attributes and API fields
+     */
     private function makeMapping()
     {
         $parser = new CommentParser($this);

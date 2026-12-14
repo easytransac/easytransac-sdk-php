@@ -41,7 +41,8 @@ class BankPayout extends Entity
     protected $bic = null;
 
     /**
-     * Merchant order reference.
+     * Merchant payout reference (required). Idempotency key: a payout already pending,
+     * authorized or captured with the same OrderId is refused (error 235); a failed one can be retried.
      *
      * @var string|null
      * @map:OrderId

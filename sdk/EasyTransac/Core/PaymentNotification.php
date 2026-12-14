@@ -23,6 +23,8 @@ class PaymentNotification
      */
     public static function getContent($data, $apiKey): Notification
     {
+        self::requireApiKey($apiKey);
+
         if (empty($data)) {
             $data = $_POST;
         }
@@ -61,6 +63,7 @@ class PaymentNotification
      */
     public static function getContentV2($rawBody, $signature, $apiKey): Notification
     {
+        self::requireApiKey($apiKey);
         $rawBody = (string) $rawBody;
         $expected = hash_hmac('sha256', $rawBody, (string) $apiKey);
 
@@ -82,9 +85,10 @@ class PaymentNotification
     }
 
     /**
-     * Reads and validates the notification of the current HTTP request,
-     * whatever its format: version 2 (X-Signature header), JSON body or
-     * form-encoded body (default).
+     * Reads and validates the notification of the current HTTP request:
+     * version 2 (X-Signature header), JSON body or form-encoded body (default).
+     * Version 1 notifications (form or JSON) must carry Tid and Status
+     * (transaction, page and refund notifications).
      *
      * @param string $apiKey Private API key provided by EasyTransac.
      * @return Notification
@@ -105,6 +109,17 @@ class PaymentNotification
         }
 
         return self::getContent($_POST, $apiKey);
+    }
+
+    /**
+     * @param mixed $apiKey
+     * @throws RuntimeException If the API key is empty: anyone could sign with it.
+     */
+    private static function requireApiKey($apiKey): void
+    {
+        if (!is_string($apiKey) || trim($apiKey) === '') {
+            throw new RuntimeException('API key not supplied');
+        }
     }
 
     /**

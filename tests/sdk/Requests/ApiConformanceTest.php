@@ -85,7 +85,8 @@ class ApiConformanceTest extends TestCase
         $this->assertSame('123456', $content->getProcessing()['AuthCode']);
         $this->assertSame('Book', $content->getProducts()[0]['Name']);
         $this->assertSame('john@doe.com', $content->getClient()->getEmail());
-        $this->assertSame('1.2.3.4', $content->toArray()['ClientIP']);
+        $this->assertSame('1.2.3.4', $content->getResponseFields()['ClientIP']);
+        $this->assertArrayNotHasKey('ClientIP', $content->toArray());
     }
 
     public function testPaymentHistoryReturnsItems()
@@ -131,8 +132,9 @@ class ApiConformanceTest extends TestCase
 
         $response = (new Requests\OperationsList())->execute(new Entities\OperationsListRequest());
 
-        $this->assertInstanceOf(Entities\Operation::class, $response->getContent());
+        $this->assertInstanceOf(Entities\PaymentPageInfos::class, $response->getContent());
         $items = $response->getContent()->getItems();
+        $this->assertInstanceOf(Entities\Operation::class, $items[0]);
         $this->assertCount(2, $items);
         $this->assertSame('109.75', $items[0]->getBalance());
         $this->assertSame('B1', $items[1]->getPayoutId());
@@ -184,7 +186,7 @@ class ApiConformanceTest extends TestCase
         $response = (new Requests\PaymentRefund())->execute((new Entities\Refund())->setTid('T1'));
 
         $content = $response->getContent();
-        $this->assertInstanceOf(Entities\Refund::class, $content);
+        $this->assertInstanceOf(Entities\PaymentPageInfos::class, $content);
         $this->assertSame('refunded', $content->getStatus());
         $this->assertSame('4.00', $content->getAmountRefund());
         $this->assertSame(1, $content->getCountRefund());
@@ -198,7 +200,6 @@ class ApiConformanceTest extends TestCase
         $content = (new Requests\Capture())->execute((new Entities\PaymentCapture())->setTid('T1'))->getContent();
 
         $this->assertInstanceOf(Entities\PaymentCapture::class, $content);
-        $this->assertInstanceOf(Entities\DoneTransaction::class, $content);
         $this->assertSame('captured', $content->getStatus());
         $this->assertSame('ORDER-1', $content->getOrderId());
     }
@@ -212,9 +213,47 @@ class ApiConformanceTest extends TestCase
         $this->assertSame(Services::URL_SANDBOX . '/payment/sdd/init', $this->calledUrl);
     }
 
-    public function testCancellationSendsTid()
+    public function testCancellationHasATypedTid()
     {
+        $this->assertTrue(method_exists(Entities\Cancellation::class, 'setTid'));
         $this->assertSame(['Tid' => 'T1'], (new Entities\Cancellation())->setTid('T1')->toArray());
+    }
+
+    public function testResponseEntityReusedAsRequestSendsOnlyItsOwnFields()
+    {
+        // FindUser, then UpdateUser with the same entity: only mapped and merchant-set fields are sent.
+        $this->respond([
+            'Id' => 77, 'Email' => 'jane@doe.com', 'Phone' => '0600000000',
+            'BanktransfersBehavior' => 'blocked', 'Status' => 'active', 'SoftPos' => ['Enabled' => 'no'],
+        ]);
+        $user = (new Requests\FindUser())->execute(new Entities\FindUserBy())->getContent();
+        $this->assertSame('blocked', $user->getBanktransfersBehavior());
+
+        $sent = null;
+        $caller = $this->getMockBuilder(CurlCaller::class)->getMock();
+        $caller->method('call')->willReturnCallback(function ($url, $params) use (&$sent) {
+            $sent = $params;
+            return '{}';
+        });
+        Services::getInstance()->setCaller($caller);
+        (new Requests\UpdateUser())->execute($user->setPhone('0611111111'));
+
+        unset($sent['Signature'], $sent['Version']);
+        $this->assertSame(['Id' => 77, 'Email' => 'jane@doe.com', 'Phone' => '0611111111'], $sent);
+    }
+
+    public function testHydratingARequestEntityDoesNotForwardUnknownInput()
+    {
+        $transaction = (new Entities\DirectTransaction())->hydrate((object) ['Amount' => 100, 'Token' => 'injected']);
+
+        $this->assertSame(['Amount' => 100], $transaction->toArray());
+    }
+
+    public function testMagicSetterStillWinsOverMappedFieldInGetter()
+    {
+        $card = (new Entities\CreditCard())->setCardNumber('4970100000000154');
+
+        $this->assertSame('4970100000000154', $card->getCardNumber());
     }
 
     public function testPageAndRefundNotificationsExposeTheirFields()

@@ -206,6 +206,18 @@ class NewEndpointsTest extends TestCase
         $this->assertSame('Utilisateur supprimé', $response->getContent()->getMessage());
     }
 
+    public function testDeleteUserRequiresATarget()
+    {
+        $caller = $this->getMockBuilder(CurlCaller::class)->getMock();
+        $caller->expects($this->never())->method('call');
+        Services::getInstance()->setCaller($caller)->provideAPIKey(self::API_KEY);
+
+        foreach ([new Entities\UserDeletion(), (new Entities\UserDeletion())->setId('')->setReason('x')] as $deletion) {
+            $response = (new Requests\DeleteUser())->execute($deletion);
+            $this->assertFalse($response->isSuccess());
+        }
+    }
+
     public function testUpdateUserLogo()
     {
         $this->respond(['Id' => 77, 'Message' => 'Logo saved']);

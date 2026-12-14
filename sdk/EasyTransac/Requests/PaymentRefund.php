@@ -11,7 +11,7 @@ use EasyTransac\Entities\Entity;
  */
 class PaymentRefund extends Request
 {
-    /** @object:Refund **/
+    /** @object:PaymentPageInfos **/
     protected $response;
 
     /**

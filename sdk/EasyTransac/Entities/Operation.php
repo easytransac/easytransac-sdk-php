@@ -5,7 +5,7 @@ namespace EasyTransac\Entities;
 /**
  * Account operation (balance movement), as returned by the /user/operations API function.
  *
- * The response is a list: read it with getItems().
+ * Items of OperationsListResponse::getItems().
  *
  * @package EasyTransac\Entities
  */
@@ -71,12 +71,6 @@ class Operation extends Entity
      */
     protected $payoutId = null;
 
-    /**
-     * @var Operation[]|null
-     * @array:Operation
-     */
-    protected $items = null;
-
     public function getId()
     {
         return $this->id;
@@ -120,15 +114,5 @@ class Operation extends Entity
     public function getPayoutId()
     {
         return $this->payoutId;
-    }
-
-    /**
-     * Operations of the list response.
-     *
-     * @return Operation[]
-     */
-    public function getItems()
-    {
-        return $this->items ?? [];
     }
 }
