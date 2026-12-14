@@ -192,4 +192,22 @@ class Document extends Entity
         $this->extension = $extension;
         return $this;
     }
+
+    /**
+     * Items of a list response.
+     *
+     * @var Document[]|null
+     * @array:Document
+     */
+    protected $items = null;
+
+    /**
+     * Items of a list response (empty for a single item response).
+     *
+     * @return Document[]
+     */
+    public function getItems()
+    {
+        return $this->items ?? [];
+    }
 }

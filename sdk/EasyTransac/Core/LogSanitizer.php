@@ -37,6 +37,8 @@ final class LogSanitizer
         'cardnumber'     => self::MASK_LAST4,
         'pan'            => self::MASK_LAST4,
         'iban'           => self::MASK_LAST4,
+        'virtualiban'    => self::MASK_LAST4,
+        'accountnumber'  => self::MASK_LAST4,
         'cardcvv'        => self::MASK_FULL,
         'cvv'            => self::MASK_FULL,
         'cvc'            => self::MASK_FULL,
@@ -53,7 +55,8 @@ final class LogSanitizer
     /**
      * Sensitive "key=value" / "key: value" pairs in free text (query strings, messages).
      */
-    private const TEXT_PAIR_PATTERN = '/\\b(card_?number|pan|iban|card_?cvv|card_?cvc|cvv|cvc|cryptogram|password|'
+    private const TEXT_PAIR_PATTERN = '/\\b(card_?number|pan|iban|virtual_?iban|account_?number|'
+        . 'card_?cvv|card_?cvc|cvv|cvc|cryptogram|password|'
         . 'api_?key|easytransac-api-key|session_?token|token|alias)("?\\s*[=:]\\s*"?)([^&\\s"\',;]+)/i';
 
     /** Maximum nesting depth walked before giving up on a value. */

@@ -28,6 +28,16 @@ class LogSanitizerTest extends TestCase
         $this->assertSame(str_repeat('*', 23) . '0189', $out['Iban']);
     }
 
+    public function testMasksPayoutAccountNumbers()
+    {
+        $out = LogSanitizer::sanitize([
+            'AccountNumber' => 'FR7630006000011234567890189',
+            'VirtualIban' => 'FR7612345678901234',
+        ]);
+        $this->assertSame(str_repeat('*', 23) . '0189', $out['AccountNumber']);
+        $this->assertSame(str_repeat('*', 14) . '1234', $out['VirtualIban']);
+    }
+
     public function testRedactsSecrets()
     {
         $out = LogSanitizer::sanitize(['ApiKey' => 'secret', 'EASYTRANSAC-API-KEY' => 'secret', 'Password' => 'p']);

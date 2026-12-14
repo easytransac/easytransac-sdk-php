@@ -16,6 +16,14 @@ abstract class Entity
 {
     protected $mapping = [];
     protected $additionalFields = [];
+
+    /**
+     * Response fields not described by the entity: readable with getXxx(),
+     * never sent back in a request nor included in toArray().
+     *
+     * @var array
+     */
+    protected $responseFields = [];
     protected $converters = [];
 
     public function __construct()
@@ -62,11 +70,29 @@ abstract class Entity
     public function __call($name, $arguments)
     {
         if (preg_match('#^get(.*)$#', $name, $matches)) {
-            if (array_key_exists($matches[1], $this->additionalFields)) {
-                return $this->additionalFields[$matches[1]];
-            } else {
-                return null;
+            $field = $matches[1];
+
+            if (array_key_exists($field, $this->additionalFields)) {
+                return $this->additionalFields[$field];
             }
+
+            // Mapped field without an explicit getter (e.g. request entities used as responses).
+            foreach ($this->mapping as $property => $mapping) {
+                if ($mapping['type'] === 'map' && strcasecmp($mapping['name'], $field) === 0) {
+                    return $this->{$property};
+                }
+            }
+
+            // API field names are case-insensitive (e.g. getClientIp() for "ClientIP").
+            foreach ([$this->additionalFields, $this->responseFields] as $fields) {
+                foreach ($fields as $key => $value) {
+                    if (strcasecmp((string) $key, $field) === 0) {
+                        return $value;
+                    }
+                }
+            }
+
+            return null;
         } elseif (preg_match('#^set(.*)$#', $name, $matches) && count($arguments) > 0) {
             $this->additionalFields[$matches[1]] = $arguments[0];
             return $this;
@@ -121,13 +147,13 @@ abstract class Entity
         if (!empty($this->additionalFields)) {
             foreach ($this->additionalFields as $key => $additionalField) {
                 if (is_array($additionalField)) {
-                    $list = array();
-                    foreach ($additionalField as $c) {
-                        $list[] = $c->toArray();
+                    $list = [];
+                    foreach ($additionalField as $index => $c) {
+                        $list[$index] = $c instanceof Entity ? $c->toArray() : $c;
                     }
 
                     $out[$key] = $list;
-                } elseif (is_object($additionalField)) {
+                } elseif ($additionalField instanceof Entity) {
                     $out += $additionalField->toArray();
                 } else {
                     $out[$key] = $this->callConverters($additionalField);
@@ -173,6 +199,17 @@ abstract class Entity
      */
     protected function hydrateWithObject($fields, $checkRequired = false)
     {
+        $mapped = [];
+        foreach ($this->mapping as $value) {
+            $mapped[$value['name']] = true;
+        }
+
+        foreach (get_object_vars($fields) as $name => $field) {
+            if (!isset($mapped[$name])) {
+                $this->responseFields[$name] = self::toPlainValue($field);
+            }
+        }
+
         foreach ($this->mapping as $key => $value) {
             if ($value['type'] == 'map' && property_exists($fields, $value['name'])) {
                 $this->{$key} = $fields->{$value['name']};
@@ -183,6 +220,38 @@ abstract class Entity
                 $this->{$key} = $e;
             }
         }
+    }
+
+    /**
+     * Response fields not described by the entity, as returned by the API
+     * (nested blocks as arrays).
+     *
+     * @return array
+     */
+    public function getResponseFields(): array
+    {
+        return $this->responseFields;
+    }
+
+    /**
+     * Converts decoded JSON objects into associative arrays, recursively.
+     *
+     * @param mixed $value
+     * @return mixed
+     */
+    private static function toPlainValue($value)
+    {
+        if (is_object($value)) {
+            $value = get_object_vars($value);
+        }
+
+        if (is_array($value)) {
+            foreach ($value as $key => $item) {
+                $value[$key] = self::toPlainValue($item);
+            }
+        }
+
+        return $value;
     }
 
     /**

@@ -14,6 +14,14 @@ namespace EasyTransac\Entities;
 class Cancellation extends Entity
 {
     /**
+     * Transaction ID of the recurring payment to cancel (required by the API).
+     *
+     * @var string|null
+     * @map:Tid
+     */
+    protected $tid = null;
+
+    /**
      * Unique identifier of the request to cancel.
      *
      * Mapped as "RequestId" in the API request.
@@ -55,5 +63,23 @@ class Cancellation extends Entity
     {
         $this->language = $language;
         return $this;
+    }
+
+    /**
+     * @param string $tid
+     * @return $this
+     */
+    public function setTid($tid)
+    {
+        $this->tid = $tid;
+        return $this;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getTid()
+    {
+        return $this->tid;
     }
 }

@@ -3,6 +3,44 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.4.0] - 2026-12-14
+
+### Added
+
+- API functions: `AlternativePayment` (/payment/alternative), `CardPayoutPayment` (/payout/card),
+  `BankPayoutPayment` (/payout/bank), `RebillUpdatePayment` (/payment/rebill/update), `SddList`
+  (/payment/sdd/list), `AddIndividualUser` (/user/add/individual), `UserPayout` (/user/payout),
+  `DeleteUser` (/user/delete), `UpdateUserLogo` (/user/logo, with `UserLogo::fromFile()`),
+  `GetUserActivities` / `UpdateUserActivities` (/user/activity/get, /user/activity/update),
+  `OnboardingInit` (/onboarding/init), with their entities and samples.
+- `getItems()` on list responses: `PaymentHistoryResponse`, `PaymentRequestsHistoryResponse`,
+  `PayoutsListResponse`, `Document` (kyc/find), `OperationsListResponse` (/user/operations, items are
+  the new `Operation` entity), `BankAccount` (/payment/sdd/list).
+- Every response field is kept: fields not described by an entity are readable with `getXxx()`
+  (case-insensitive) and with `getResponseFields()`. They are never sent back in a request and
+  `toArray()` is unchanged.
+- Mapped fields are readable with `getXxx()` even when the entity has no explicit getter.
+- `PaymentNotification::getContentV2()` for version 2 notifications (HMAC-SHA256 in `X-Signature`)
+  and `PaymentNotification::getContentFromGlobals()` detecting form, JSON and version 2 notifications.
+- `Cancellation::setTid()` / `getTid()`.
+
+### Fixed
+
+- List responses returned an empty entity.
+- Refund, capture and operations responses lost most of their fields.
+- `PaymentHistoryResponse`: `ClientIP` / `ClientIPCountry` were never filled.
+
+### Changed
+
+- `DebitPayment` calls `/payment/sdd/init`, the documented path (same API function as the deprecated
+  `/payment/debit`).
+- `DeleteUser` requires a valid `Email` or a positive `Id`: without them (or with an empty, zero or
+  token-only target) the API would close the account of the API key owner itself.
+- `toArray()` of a list response now contains its items (e.g. `['PaymentHistoryResponse' => [...]]`),
+  it was empty.
+- `PaymentNotification` refuses an empty API key.
+- Debug log: `AccountNumber` and `VirtualIban` are masked.
+
 ## [2.3.1] - 2026-12-14
 
 ### Fixed
