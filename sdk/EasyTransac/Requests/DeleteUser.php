@@ -22,18 +22,25 @@ class DeleteUser extends Request
      */
     public function execute(Entity $entity)
     {
-        // Without a target the API closes the account of the API key owner itself.
-        $target = $entity->toArray();
-        $hasTarget = false;
-        foreach ($target as $key => $value) {
-            if (in_array(strtolower((string) $key), ['email', 'id', 'token'], true) && trim((string) $value) !== '') {
-                $hasTarget = true;
+        // The API falls back to the API key owner when the target is missing or invalid
+        // (empty or zero Id, unknown Token): require an explicit Email or a positive Id.
+        $email = null;
+        $id = null;
+        foreach ($entity->toArray() as $key => $value) {
+            $key = strtolower((string) $key);
+            if ($key === 'email') {
+                $email = trim((string) $value);
+            } elseif ($key === 'id') {
+                $id = trim((string) $value);
             }
         }
 
-        if (!$hasTarget) {
+        $validEmail = $email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+        $validId = $id !== null && preg_match('/^[1-9][0-9]*$/', $id) === 1;
+
+        if (!$validEmail && !$validId) {
             return (new \EasyTransac\Responses\StandardResponse())
-                ->setErrorMessage('The user to delete must be identified by Email or Id');
+                ->setErrorMessage('The user to delete must be identified by a valid Email or Id');
         }
 
         return $this->call('/user/delete', $entity);

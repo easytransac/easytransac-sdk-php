@@ -212,7 +212,15 @@ class NewEndpointsTest extends TestCase
         $caller->expects($this->never())->method('call');
         Services::getInstance()->setCaller($caller)->provideAPIKey(self::API_KEY);
 
-        foreach ([new Entities\UserDeletion(), (new Entities\UserDeletion())->setId('')->setReason('x')] as $deletion) {
+        $deletions = [
+            new Entities\UserDeletion(),
+            (new Entities\UserDeletion())->setId('')->setReason('x'),
+            (new Entities\UserDeletion())->setId('0'),
+            (new Entities\UserDeletion())->setId('abc'),
+            (new Entities\UserDeletion())->setEmail('not-an-email'),
+            (new Entities\UserDeletion())->setToken('unknown-token'),
+        ];
+        foreach ($deletions as $deletion) {
             $response = (new Requests\DeleteUser())->execute($deletion);
             $this->assertFalse($response->isSuccess());
         }

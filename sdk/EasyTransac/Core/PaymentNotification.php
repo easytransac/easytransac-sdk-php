@@ -117,7 +117,8 @@ class PaymentNotification
      */
     private static function requireApiKey($apiKey): void
     {
-        if (!is_string($apiKey) || trim($apiKey) === '') {
+        $isStringable = is_scalar($apiKey) || (is_object($apiKey) && method_exists($apiKey, '__toString'));
+        if (!$isStringable || trim((string) $apiKey) === '') {
             throw new RuntimeException('API key not supplied');
         }
     }

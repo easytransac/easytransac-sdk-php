@@ -34,8 +34,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - `DebitPayment` calls `/payment/sdd/init`, the documented path (same API function as the deprecated
   `/payment/debit`).
-- `DeleteUser` refuses a request without `Email`, `Id` or `Token`: the API would close the account of
-  the API key owner itself.
+- `DeleteUser` requires a valid `Email` or a positive `Id`: without them (or with an empty, zero or
+  token-only target) the API would close the account of the API key owner itself.
+- `toArray()` of a list response now contains its items (e.g. `['PaymentHistoryResponse' => [...]]`),
+  it was empty.
 - `PaymentNotification` refuses an empty API key.
 - Debug log: `AccountNumber` and `VirtualIban` are masked.
 
