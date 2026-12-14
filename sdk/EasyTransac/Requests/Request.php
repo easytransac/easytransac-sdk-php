@@ -68,6 +68,14 @@ abstract class Request
                 return $this->mapResponse($json->Result, $json);
             }
         } catch (\Throwable $e) {
+            Logger::getInstance()->write(sprintf(
+                '%s: %s in %s:%d',
+                get_class($e),
+                $e->getMessage(),
+                $e->getFile(),
+                $e->getLine()
+            ));
+
             return (new StandardResponse())->setErrorMessage($e->getMessage());
         }
     }

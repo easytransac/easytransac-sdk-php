@@ -11,8 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   in transaction results and notifications, lists of transactions with their `Client`, empty
   results). Such responses and notifications were wrongly reported as having an incorrect signature,
   or raised a PHP `Error`.
+- Request signatures are computed on the parameters as the API receives them (form encoding):
+  requests containing `null` values, booleans or nested arrays were rejected with error 12.
 - `Request::execute()` no longer lets PHP `Error`s escape: any failure is returned as an unsuccessful
-  `StandardResponse` with its error message.
+  `StandardResponse` with its error message, and logged (class, message, location) in debug mode.
 
 ## [2.3.0] - 2026-12-14
 

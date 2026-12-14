@@ -104,6 +104,63 @@ class SignatureCompatibilityTest extends TestCase
         $this->assertSame('boom', $response->getErrorMessage());
     }
 
+    public function requestParams(): array
+    {
+        return [
+            'empty array' => [['Tid' => 't1', 'Meta' => []]],
+            'null value' => [['Tid' => 't1', 'Description' => null]],
+            'booleans' => [['Tid' => 't1', 'Live' => true, 'Test' => false]],
+            'nested with null' => [['Tid' => 't1', 'OptionalData' => ['a' => null, 'b' => ['c' => '1']]]],
+            'plain' => [['Tid' => 't1', 'Amount' => 100, 'Email' => 'a@b.c']],
+        ];
+    }
+
+    /**
+     * The API checks the signature against the form fields it receives ($_POST).
+     *
+     * @dataProvider requestParams
+     */
+    public function testRequestSignatureIsAcceptedByTheApi(array $params)
+    {
+        $sent = null;
+        $caller = $this->getMockBuilder(CurlCaller::class)->getMock();
+        $caller->method('call')->willReturnCallback(function ($url, $p) use (&$sent) {
+            $sent = $p;
+            return '{}';
+        });
+        Services::getInstance()->setCaller($caller)->removeModifier()->provideAPIKey(self::API_KEY);
+
+        Services::getInstance()->call('/payment/status', $params);
+        parse_str(http_build_query($sent), $post);
+
+        $this->assertSame(self::apiSignature($post, self::API_KEY), $post['Signature']);
+    }
+
+    /**
+     * Reference copy of the API algorithm (PaymentProviderComponent::getSignature, case-insensitive).
+     */
+    private static function apiSignature(array $params, string $apiKey): string
+    {
+        unset($params['Signature'], $params['signature']);
+
+        return sha1(implode('$', self::apiFormat($params)) . '$' . $apiKey);
+    }
+
+    private static function apiFormat(array $params): array
+    {
+        $params = array_change_key_case($params);
+        ksort($params);
+        foreach ($params as $key => $value) {
+            if (is_array($value)) {
+                $value = array_change_key_case($value);
+                ksort($value);
+                $params[$key] = implode('$', self::apiFormat($value));
+            }
+        }
+
+        return $params;
+    }
+
     public static function tearDownAfterClass(): void
     {
         Services::getInstance()->setCaller(new CurlCaller());
