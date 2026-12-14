@@ -67,7 +67,7 @@ abstract class Request
 
                 return $this->mapResponse($json->Result, $json);
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return (new StandardResponse())->setErrorMessage($e->getMessage());
         }
     }

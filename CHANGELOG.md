@@ -3,6 +3,17 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.3.1] - 2026-12-14
+
+### Fixed
+
+- Signature computation now matches the API for data nested on more than one level (e.g. `Products`
+  in transaction results and notifications, lists of transactions with their `Client`, empty
+  results). Such responses and notifications were wrongly reported as having an incorrect signature,
+  or raised a PHP `Error`.
+- `Request::execute()` no longer lets PHP `Error`s escape: any failure is returned as an unsuccessful
+  `StandardResponse` with its error message.
+
 ## [2.3.0] - 2026-12-14
 
 Security hardening release. Upgrade recommended for every integration, including CMS modules
