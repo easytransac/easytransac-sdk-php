@@ -7,6 +7,7 @@ use EasyTransac\Entities\Entity;
 use EasyTransac\Responses\StandardResponse;
 use EasyTransac\Core\CommentParser;
 use EasyTransac\Core\Security;
+use EasyTransac\Core\Logger;
 
 /**
  * Gerenic request
@@ -45,15 +46,15 @@ abstract class Request
                     ->setErrorMessage($json->Error)
                     ->setErrorCode($json->Code);
             } else {
-                $apiKey = \EasyTransac\Core\Services::getInstance()->getAPIKey();
+                $apiKey = (string) Services::getInstance()->getAPIKey();
                 $sameSignature = property_exists($json, 'Signature')
-                    && $json->Signature == Security::getSignature($json->Result, $apiKey);
+                    && Security::verifySignature($json->Result ?? null, $apiKey, $json->Signature);
 
                 if (!$sameSignature) {
-                    \EasyTransac\Core\Logger::getInstance()->write('Signature diff failed');
-                    \EasyTransac\Core\Logger::getInstance()->write('Response: ');
-                    \EasyTransac\Core\Logger::getInstance()->write($json);
-                    \EasyTransac\Core\Logger::getInstance()->write('Used api key: ' . $apiKey);
+                    Logger::getInstance()->write('Signature diff failed');
+                    Logger::getInstance()->write('Response: ');
+                    Logger::getInstance()->write($json);
+                    Logger::getInstance()->write('Used API key fingerprint: ' . Security::keyFingerprint($apiKey));
 
                     return (new StandardResponse($json))
                         ->setErrorMessage('The signature is incorrect');
@@ -81,6 +82,7 @@ abstract class Request
     {
         $sr = new StandardResponse($json);
         $sr->setSuccess(true);
+        $sr->setSameSignature(true);
 
         $parser = new CommentParser($this);
 

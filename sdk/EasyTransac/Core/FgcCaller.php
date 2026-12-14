@@ -16,6 +16,9 @@ class FgcCaller implements ICaller
     /** @var array HTTP headers */
     protected $headers = [];
 
+    /** @var string|null Path to a PEM CA bundle used to verify the API certificate */
+    protected $caBundle = null;
+
     public function __construct()
     {
         // No initialization needed
@@ -70,7 +73,10 @@ class FgcCaller implements ICaller
         $opts = [
             'http' => [
                 'method' => 'POST',
+                // Never replay the API key / card data to a redirect target.
+                'follow_location' => 0,
             ],
+            'ssl' => $this->getSslOptions(),
         ];
 
         // Add headers
@@ -93,7 +99,14 @@ class FgcCaller implements ICaller
         $response = @file_get_contents($url, false, stream_context_create($opts));
 
         if ($response === false) {
-            throw new \RuntimeException('The request has failed');
+            $message = 'The request has failed';
+            $error = error_get_last();
+            if ($error !== null && preg_match('/SSL|certificate|crypto/i', $error['message'])) {
+                $message .= ': the TLS certificate of the EasyTransac API could not be verified.'
+                    . ' Make sure the server has an up-to-date CA bundle (openssl.cafile in php.ini)'
+                    . ' or provide one with Services::getInstance()->setCaBundle($path).';
+            }
+            throw new \RuntimeException($message);
         }
 
         return $response;
@@ -115,5 +128,60 @@ class FgcCaller implements ICaller
     public function addHeaders($headers)
     {
         $this->headers = array_merge($this->headers, $headers);
+    }
+
+    /**
+     * TLS options of the stream context. Peer and host verification are
+     * explicitly enabled (never rely on php.ini defaults) and TLS >= 1.2 is required.
+     *
+     * @return array<string, mixed>
+     */
+    protected function getSslOptions(): array
+    {
+        $cryptoMethod = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+        if (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) {
+            $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+        }
+
+        $options = [
+            'verify_peer' => true,
+            'verify_peer_name' => true,
+            'allow_self_signed' => false,
+            'crypto_method' => $cryptoMethod,
+        ];
+
+        if ($this->caBundle !== null) {
+            $options['cafile'] = $this->caBundle;
+        }
+
+        return $options;
+    }
+
+    /**
+     * Sets a custom CA bundle (PEM file) used to verify the API certificate.
+     *
+     * @param string|null $path Absolute path to a readable PEM file, or null to use the system store.
+     * @return $this
+     * @throws \InvalidArgumentException If the file is not readable.
+     */
+    public function setCaBundle($path)
+    {
+        if ($path !== null && !is_readable($path)) {
+            throw new \InvalidArgumentException(sprintf('CA bundle not readable: %s', $path));
+        }
+
+        $this->caBundle = $path;
+
+        return $this;
+    }
+
+    /**
+     * Returns the custom CA bundle path, if any.
+     *
+     * @return string|null
+     */
+    public function getCaBundle()
+    {
+        return $this->caBundle;
     }
 }
